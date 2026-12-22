@@ -2329,7 +2329,7 @@ function toggleShopBgm() {
   <script async data-goatcounter="https://hoshino-project.goatcounter.com/count" src="//gc.zgo.at/count.js"></script>
 
 
-<!-- 冬の雪降る＆棒人間除雪エフェクト（改良版） -->
+<!-- 冬の雪降る＆積雪＆棒人間除雪（稀に雪だるま生成）エフェクト -->
 <canvas id="snow-canvas" style="position:fixed; top:0; left:0; width:100vw; height:100vh; pointer-events:none; z-index:9999;"></canvas>
 
 <script>
@@ -2341,18 +2341,19 @@ function toggleShopBgm() {
 
     let width = 0;
     let height = 0;
-    let pile = [];
+    let pile = []; // 画面下の積雪の高さ配列
+    let snowmen = []; // 画面下に置かれた雪だるまたち
     const binWidth = 4;
-    const maxPileHeight = 32;
+    const maxPileHeight = 34; // 除雪が出動する目安の高さ
 
-    const flakeCount = 120; // 雪の数を少し増加
+    const flakeCount = 120;
     const flakes = [];
 
     function createFlake(randomY = false) {
       return {
         x: Math.random() * (width || window.innerWidth),
         y: randomY ? Math.random() * (height || window.innerHeight) : -10,
-        r: Math.random() * 2.8 + 1.2, // 少し大きめで視認性アップ
+        r: Math.random() * 2.8 + 1.2,
         speedY: Math.random() * 1.2 + 0.5,
         speedX: Math.random() * 0.4 - 0.2,
         phase: Math.random() * Math.PI * 2,
@@ -2378,12 +2379,16 @@ function toggleShopBgm() {
       flakes.push(createFlake(true));
     }
 
+    // 棒人間（除雪係）の状態
     const worker = {
       active: false,
       x: -50,
       speed: 1.8,
       walkPhase: 0,
-      snowPushAmount: 0
+      snowPushAmount: 0,
+      willBuildSnowman: false,
+      snowmanTargetX: 0,
+      snowmanBuilt: false
     };
 
     function getAveragePile() {
@@ -2399,8 +2404,75 @@ function toggleShopBgm() {
       }
     }
 
-    function drawWorker(x, baseY, phase, pushAmount) {
-      const isDark = document.documentElement.classList.contains('dark');
+    // 雪だるまを描画する関数
+    function drawSnowman(s, baseY, isDark) {
+      ctx.save();
+      ctx.translate(s.x, baseY);
+      ctx.scale(s.scale, s.scale);
+
+      const bodyColor = isDark ? 'rgba(255,255,255,0.96)' : 'rgba(248,250,252,0.98)';
+      const strokeColor = isDark ? 'rgba(148,163,184,0.6)' : 'rgba(100,116,139,0.6)';
+
+      // 下の段
+      ctx.beginPath();
+      ctx.arc(0, -11, 12, 0, Math.PI * 2);
+      ctx.fillStyle = bodyColor;
+      ctx.fill();
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // 上の段（頭）
+      ctx.beginPath();
+      ctx.arc(0, -28, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // マフラー（星野製作所カラーのスカイブルー）
+      ctx.beginPath();
+      ctx.moveTo(-7, -21);
+      ctx.lineTo(7, -21);
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(4, -21);
+      ctx.lineTo(6, -15);
+      ctx.stroke();
+
+      // 目
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(-3, -29.5, 1.2, 0, Math.PI * 2);
+      ctx.arc(3, -29.5, 1.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 鼻（にんじん）
+      ctx.beginPath();
+      ctx.moveTo(0, -28);
+      ctx.lineTo(5, -27);
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // バケツ帽子（ランダムで付いてる）
+      if (s.hasHat) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(-5, -35);
+        ctx.lineTo(5, -35);
+        ctx.lineTo(4, -43);
+        ctx.lineTo(-4, -43);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    // 棒人間を描画する関数
+    function drawWorker(x, baseY, phase, pushAmount, isDark) {
       const strokeColor = isDark ? '#f8fafc' : '#1e293b';
       const snowColor = isDark ? 'rgba(255,255,255,0.95)' : 'rgba(219,234,254,0.98)';
 
@@ -2413,6 +2485,7 @@ function toggleShopBgm() {
 
       const swing = Math.sin(phase) * 7;
 
+      // 脚
       ctx.beginPath();
       ctx.moveTo(0, -16);
       ctx.lineTo(-swing, 0);
@@ -2420,17 +2493,20 @@ function toggleShopBgm() {
       ctx.lineTo(swing, 0);
       ctx.stroke();
 
+      // 胴体（前傾ポーズ）
       ctx.beginPath();
       ctx.moveTo(0, -16);
       ctx.lineTo(4, -30);
       ctx.stroke();
 
+      // 頭
       ctx.beginPath();
       ctx.arc(5, -36, 5.5, 0, Math.PI * 2);
       ctx.fillStyle = isDark ? '#0f172a' : '#ffffff';
       ctx.fill();
       ctx.stroke();
 
+      // 腕
       ctx.beginPath();
       ctx.moveTo(3, -27);
       ctx.lineTo(13, -20);
@@ -2438,6 +2514,7 @@ function toggleShopBgm() {
       ctx.lineTo(11, -14);
       ctx.stroke();
 
+      // シャベル
       ctx.beginPath();
       ctx.moveTo(9, -23);
       ctx.lineTo(22, -3);
@@ -2453,6 +2530,7 @@ function toggleShopBgm() {
       ctx.fill();
       ctx.stroke();
 
+      // シャベルの前で押し出す雪の山
       if (pushAmount > 1) {
         const moundR = Math.min(18, 4 + pushAmount * 0.65);
         ctx.beginPath();
@@ -2465,6 +2543,7 @@ function toggleShopBgm() {
           ctx.stroke();
         }
       }
+
       ctx.restore();
     }
 
@@ -2472,6 +2551,7 @@ function toggleShopBgm() {
       ctx.clearRect(0, 0, width, height);
       const isDark = document.documentElement.classList.contains('dark');
 
+      // 1. 雪の粒を更新＆描画
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
         f.phase += 0.02;
@@ -2485,7 +2565,7 @@ function toggleShopBgm() {
         const groundY = height - pile[bin];
 
         if (f.y >= groundY) {
-          const add = f.r * 0.35;
+          const add = f.r * 0.38; // 積もるスピードを少しアップ
           pile[bin] = Math.min(maxPileHeight + 14, pile[bin] + add);
           if (bin > 0) pile[bin - 1] += add * 0.5;
           if (bin < pile.length - 1) pile[bin + 1] += add * 0.5;
@@ -2495,24 +2575,42 @@ function toggleShopBgm() {
           ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
           ctx.fillStyle = isDark
             ? `rgba(255, 255, 255, ${f.alpha})`
-            : `rgba(147, 197, 253, ${Math.min(0.95, f.alpha + 0.3)})`; // 白背景でも見やすい淡いブルー
+            : `rgba(147, 197, 253, ${Math.min(0.95, f.alpha + 0.3)})`;
           ctx.fill();
         }
       }
 
       smoothPile();
 
-      if (!worker.active && getAveragePile() >= maxPileHeight * 0.45) {
+      // 2. 一定以上積もったら棒人間が出動
+      if (!worker.active && getAveragePile() >= maxPileHeight * 0.4) {
         worker.active = true;
         worker.x = -40;
         worker.walkPhase = 0;
         worker.snowPushAmount = 0;
+
+        // 約40%の確率で除雪の途中に雪だるまを作って置いていく！
+        worker.willBuildSnowman = Math.random() < 0.4 && snowmen.length < 4;
+        worker.snowmanTargetX = width * (0.2 + Math.random() * 0.6);
+        worker.snowmanBuilt = false;
       }
 
       if (worker.active) {
         worker.x += worker.speed;
         worker.walkPhase += 0.2;
 
+        // 目標地点を通過したら雪だるまをポンッと生成
+        if (worker.willBuildSnowman && !worker.snowmanBuilt && worker.x >= worker.snowmanTargetX) {
+          snowmen.push({
+            x: worker.x - 10,
+            scale: 0.85 + Math.random() * 0.35,
+            hasHat: Math.random() < 0.5 // 50%で赤いバケツ帽子付き
+          });
+          worker.snowmanBuilt = true;
+          worker.snowPushAmount = Math.max(0, worker.snowPushAmount - 8);
+        }
+
+        // シャベルの前の雪を削る
         const clearX = worker.x + 24;
         const clearBin = Math.floor(clearX / binWidth);
         for (let b = clearBin - 4; b <= clearBin + 2; b++) {
@@ -2527,6 +2625,7 @@ function toggleShopBgm() {
         }
       }
 
+      // 3. 画面下の積雪を描画
       ctx.beginPath();
       ctx.moveTo(0, height);
       for (let i = 0; i < pile.length; i++) {
@@ -2544,8 +2643,14 @@ function toggleShopBgm() {
         ctx.stroke();
       }
 
+      // 4. 置かれた雪だるまを描画
+      for (let i = 0; i < snowmen.length; i++) {
+        drawSnowman(snowmen[i], height, isDark);
+      }
+
+      // 5. 棒人間を描画
       if (worker.active) {
-        drawWorker(worker.x, height, worker.walkPhase, worker.snowPushAmount);
+        drawWorker(worker.x, height, worker.walkPhase, worker.snowPushAmount, isDark);
       }
 
       requestAnimationFrame(animate);
