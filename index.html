@@ -398,9 +398,9 @@ document.addEventListener('DOMContentLoaded', () => {
 		</section>
 <!-- ▼追加フライト -->
 <section id="hx-air" class="hx"><div class="hx-in"><div class="hs-head"><h3>フライト体験</h3><p>Hoshino Flight</p><div></div></div>
-<p>機体をドラッグ（または矢印キー）で操縦して、光の輪をくぐってください。</p><p><small>当サイトは非公式です。ANAおよびエアバス社とは関係ありません。</small></p>
+<p>機体をドラッグ（または矢印キー）で操縦して、光の輪をくぐってください。</p><p><b>60秒スコアアタック！</b> 金の輪100点・虹の輪300点・コイン10点。連続で取るとコンボ倍率が上がり、ゲージ満タンでFEVER。黒い雷雲に当たると−3秒です。</p><p><small>当サイトは非公式です。ANAおよびエアバス社とは関係ありません。</small></p>
 <div id="hx-sky" tabindex="0" aria-label="3D飛行機の操縦画面" style="position:relative;height:min(65vh,520px);margin:1rem 0;border-radius:16px;overflow:hidden;touch-action:none;cursor:grab;color:#fff;background:linear-gradient(#1763c6,#bfe6ff)"><div id="hx-hud" style="position:absolute;top:10px;left:14px;font-weight:700;text-shadow:0 1px 4px #000;text-align:left"></div></div>
-<button type="button" class="hx-btn" data-air="fly">離陸する／着陸する</button><button type="button" class="hx-btn" data-air="gear">車輪の出し入れ</button><button type="button" class="hx-btn" data-air="view">視点切替</button><button type="button" class="hx-btn" data-air="sky">空の時間を変える</button>
+<button type="button" class="hx-btn" data-air="fly">ゲーム開始／着陸</button><button type="button" class="hx-btn" data-air="gear">車輪の出し入れ</button><button type="button" class="hx-btn" data-air="view">視点切替</button><button type="button" class="hx-btn" data-air="sky">空の時間を変える</button><button type="button" class="hx-btn" data-air="mute">音：ON</button><button type="button" class="hx-btn" data-air="ctrl">操作：スワイプ</button>
 </div></section>
 <!-- ▼追加キャビンサイン -->
 <section id="hx-cabin" class="hx"><div class="hx-in"><div class="hs-head"><h3>キャビンサイン操作</h3><p>Cabin Signs</p><div></div></div>
@@ -2866,30 +2866,97 @@ for(let i=0;i<28;i++){const g=new THREE.Group();for(let j=0;j<4;j++)add(ball,cm,
 const ring=add(new THREE.TorusGeometry(2.6,.14,12,48),new THREE.MeshBasicMaterial({color:0xffd23f}),0,0,-80,S);
 let fly=false,speed=0,score=0,view=0,time=0,tx=0,ty=0,drag=null,seen=false,last=0,gearDown=true,alt=-3;
 const clamp=(v,m)=>Math.max(-m,Math.min(m,v));
-const info=m=>hud.textContent=`通過 ${score}　${m||(fly?'飛行中':'地上待機')}`;info();
-el.onpointerdown=e=>{drag=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)};
+let msg='';const info=m=>{msg=m||''};
+el.onpointerdown=e=>{if(yoke)return;drag=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)};
 el.onpointermove=e=>{if(!drag)return;tx=clamp(tx+(e.clientX-drag[0])*.025,7);ty=clamp(ty-(e.clientY-drag[1])*.025,4);drag=[e.clientX,e.clientY]};
 el.onpointerup=el.onpointercancel=()=>drag=null;
-el.onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!d)return;e.preventDefault();tx=clamp(tx+d[0],7);ty=clamp(ty+d[1],4)};
+el.onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!d)return;e.preventDefault();tx=clamp(tx+d[0],7);ty=clamp(ty+d[1]*(yoke?-1:1),4)};
 document.querySelectorAll('[data-air]').forEach(b=>b.onclick=()=>{const k=b.dataset.air;
  if(k==='fly'){fly=!fly;gearDown=!fly;if(fly){tx=0;ty=0}info(fly?'離陸！':'着陸します')}
  if(k==='gear'){gearDown=!gearDown;info(gearDown?'車輪を出しました':'車輪を格納しました')}
  if(k==='view')view=(view+1)%3;
  if(k==='fly'||k==='gear')dispatchEvent(new CustomEvent('hx-gear',{detail:gearDown}));
+ if(k==='fly')G(fly);
+ if(k==='mute'){mute=!mute;b.textContent=mute?'音：OFF':'音：ON'}
  if(k==='sky'){time=(time+1)%3;el.style.background=['linear-gradient(#1763c6,#bfe6ff)','linear-gradient(#2b2a6b,#ff9a5a)','linear-gradient(#01030a,#16264d)'][time];sun.color.set([0xffffff,0xffa766,0x6f8cff][time]);amb.intensity=[.75,.55,.3][time]}});
 function size(){const w=el.clientWidth,h=el.clientHeight;R.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 new IntersectionObserver(e=>seen=e[0].isIntersecting).observe(el);
+// ===== 操作方式(スワイプ/擬似ヨーク) =====
+let yoke=false,yx=0,yy=0,grab=null;
+const wheel=document.createElement('div');wheel.setAttribute('aria-label','操縦輪(手前に引くと上昇)');
+wheel.style.cssText='position:absolute;right:8px;bottom:8px;width:190px;height:150px;touch-action:none;cursor:grab;display:none';
+wheel.innerHTML='<svg viewBox="0 0 200 150" width="100%" height="100%" style="overflow:visible;transition:transform .08s"><path d="M50 25H32Q14 25 16 48L24 100Q28 122 52 112L62 95H138L148 112Q172 122 176 100L184 48Q186 25 168 25H150" fill="none" stroke="#1b1f24" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><rect x="72" y="76" width="56" height="40" rx="8" fill="#2c333b" stroke="#8a939d" stroke-width="2"/><text x="100" y="101" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">HOSHINO</text><circle cx="40" cy="25" r="7" fill="#e5402f"/></svg>';
+el.append(wheel);
+function turn(){wheel.firstChild.style.transform=`translateY(${yy*22}px) scale(${1+Math.max(0,yy)*.12}) rotate(${yx*70}deg)`}
+function move_(e){if(!grab)return;yx=clamp((e.clientX-grab[0])/80,1);yy=clamp((e.clientY-grab[1])/60,1);
+ // 画面上で下へ引く=手前に引く=上昇
+ turn()}
+wheel.onpointerdown=e=>{e.stopPropagation();grab=[e.clientX,e.clientY];wheel.setPointerCapture(e.pointerId)};
+wheel.onpointermove=e=>{e.stopPropagation();move_(e)};
+wheel.onpointerup=wheel.onpointercancel=wheel.onlostpointercapture=()=>{grab=null;yx=yy=0;turn()};
+const modeBtn=document.querySelector('[data-air="ctrl"]');
+function setMode(v){yoke=v;yx=yy=0;drag=grab=null;turn();wheel.style.display=v?'block':'none';modeBtn.textContent=v?'操作：ヨーク':'操作：スワイプ';
+ try{localStorage.setItem('hx-yoke',v?'1':'')}catch(e){}}
+modeBtn.addEventListener('click',()=>{setMode(!yoke);info(yoke?'ヨーク操作：引くと上昇、押すと降下':'スワイプ操作：動かした方向へ移動')});
+let saved=false;try{saved=!!localStorage.getItem('hx-yoke')}catch(e){}
+setMode(saved);
+// yy は下向きが正なので、そのまま上昇量になります
+// ===== ゲーム部分 =====
+let time_=0,combo=0,gauge=0,fever=0,mute=false,ac,shake=0,best=0;
+try{best=+localStorage.getItem('hx-best')||0}catch(e){}
+ring.visible=false;
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,items=[];
+const basic=c=>new THREE.MeshBasicMaterial({color:c});
+function make(type,geo,mat,z){const m=new THREE.Mesh(geo,mat);m.userData.type=type;S.add(m);items.push(m);place(m,z);return m}
+function place(m,z){const t=m.userData.type;m.position.set(rnd(-6.5,6.5),rnd(-2.5,3.8),z);m.visible=fly;
+ if(t==='ring'){const rare=Math.random()<.18;m.userData.rare=rare;m.material.color.set(rare?0xff4fd8:0xffd23f);m.scale.setScalar(rare?.75:1)}}
+for(let i=0;i<3;i++)make('ring',ring.geometry,basic(0xffd23f),-60-i*40);
+const coin=new THREE.OctahedronGeometry(.45);for(let i=0;i<14;i++)make('coin',coin,basic(0xfff17a),-30-i*9);
+for(let i=0;i<4;i++){const c=make('storm',ball,new THREE.MeshStandardMaterial({color:0x2b2f3a}),-75-i*33);c.scale.set(2.6,1.9,2.2);
+ const bolt=new THREE.Mesh(coin,basic(0xffe600));bolt.scale.set(.2,.7,.2);bolt.position.z=.55;c.add(bolt)}
+function tone(f,d=.12,type='square',when=0){if(mute)return;try{ac??=new AudioContext();const t=ac.currentTime+when,s=ac.createOscillator(),g=ac.createGain();s.type=type;s.frequency.value=f;g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(g).connect(ac.destination);s.start(t);s.stop(t+d)}catch(e){}}
+function pop(text,color,size=2){const d=document.createElement('div');d.textContent=text;d.style.cssText=`position:absolute;left:0;right:0;top:${rnd(28,48)}%;pointer-events:none;font:italic 900 ${size}rem 'Barlow',sans-serif;color:${color};-webkit-text-stroke:1px #000;text-shadow:0 0 18px ${color}`;el.append(d);
+ d.animate([{transform:'scale(.3)',opacity:0},{transform:'scale(1.25)',opacity:1,offset:.25},{transform:'translateY(-70px) scale(1)',opacity:0}],{duration:900}).onfinish=()=>d.remove()}
+function sparks(n){if(calm)return;const q=plane.position.clone().project(C),px=(q.x+1)/2*el.clientWidth,py=(1-q.y)/2*el.clientHeight;
+ for(let i=0;i<n;i++){const d=document.createElement('i'),a=rnd(0,6.28),r=rnd(40,190);d.style.cssText=`position:absolute;left:${px}px;top:${py}px;width:7px;height:7px;border-radius:50%;pointer-events:none;background:hsl(${rnd(0,360)} 100% 65%)`;el.append(d);
+  d.animate([{opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r}px)`,opacity:0}],{duration:rnd(400,800),easing:'ease-out'}).onfinish=()=>d.remove()}}
+const lines=document.createElement('div');lines.style.cssText='position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;background:repeating-conic-gradient(#fff0 0 4deg,#fff9 4.4deg,#fff0 5deg);mask-image:radial-gradient(#0000 35%,#000)';el.append(lines);
+hud.style.right='14px';hud.style.pointerEvents='none';
+function G(on){if(on){score=0;combo=0;gauge=0;fever=0;time_=60;items.forEach((m,i)=>place(m,m.userData.type==='ring'?-60-i*40:-rnd(30,150)));[523,659,784,1047].forEach((f,i)=>tone(f,.15,'square',i*.09));pop('TAKE OFF!','#5fd4ff',3)}
+ else{fever=0;items.forEach(m=>m.visible=false)}}
+function finish(){fly=false;gearDown=true;dispatchEvent(new CustomEvent('hx-gear',{detail:true}));
+ const rank=score>=8000?'S 神パイロット':score>=4500?'A 機長':score>=2000?'B 副操縦士':'C 訓練生',record=score>best;
+ if(record){best=score;try{localStorage.setItem('hx-best',best)}catch(e){}}
+ G(false);msg=`結果 ${score}点　ランク${rank}${record?'　🎉自己ベスト更新！':''}`;pop(rank[0]+' RANK','#ffd23f',4);sparks(120);[784,988,1175,1568].forEach((f,i)=>tone(f,.3,'triangle',i*.12))}
+function get(points,label,color){combo++;const mult=Math.min(5,1+Math.floor(combo/5))*(fever>0?2:1);score+=points*mult;
+ if(!fever){gauge+=points>10?(points>100?30:16):3;if(gauge>=100){gauge=100;fever=8;pop('FEVER!!','#ff4fd8',4.5);sparks(100);[523,784,1047,1319,1568].forEach((f,i)=>tone(f,.2,'sawtooth',i*.07))}}
+ tone(440*2**(Math.min(combo,24)/12),points>10?.2:.07,points>10?'triangle':'square');
+ if(points>10){pop(`${label} +${points*mult}`,color,fever?3:2.4);sparks(fever?70:35);shake=.25;if(combo%5===0)pop(`${combo} COMBO!`,'#7dff8a',3)}else sparks(6)}
+function play(dt,x){
+ if(fly){time_-=dt;if(time_<=0)return finish()}
+ if(fever>0){fever-=dt;gauge=Math.max(0,fever/8*100);if(fever<=0){fever=0;gauge=0}}
+ items.forEach(m=>{const t=m.userData.type;m.visible=fly;if(!fly)return;const before=m.position.z;m.position.z+=speed*dt;
+  if(t==='coin'){m.rotation.y+=dt*6;if(fever>0&&m.position.z>-22){m.position.x+=(x-m.position.x)*dt*6;m.position.y+=(alt-m.position.y)*dt*6}}
+  if(before<0&&m.position.z>=0){const d=Math.hypot(m.position.x-x,m.position.y-alt);
+   if(t==='ring'){if(d<2.8){const r=m.userData.rare;get(r?300:100,r?'RAINBOW':d<1?'PERFECT':'NICE',r?'#ff4fd8':'#ffd23f');m.visible=false}else{combo=0;pop('MISS','#bbb',1.6)}}
+   if(t==='coin'&&d<2){get(10);place(m,-rnd(90,150));return}
+   if(t==='storm'&&d<2.4&&!fever){combo=0;gauge=Math.max(0,gauge-30);time_-=3;shake=.6;pop('⚡ −3秒','#ff5a4a',3);tone(90,.5,'sawtooth')}}
+  if(m.position.z>14)place(m,t==='ring'?m.position.z-120:-rnd(90,150))});
+ shake=Math.max(0,shake-dt);el.firstChild.style.translate=calm?'':`${rnd(-1,1)*shake*14}px ${rnd(-1,1)*shake*14}px`;
+ el.firstChild.style.filter=fever&&!calm?`hue-rotate(${Math.sin(last*.003)*60}deg) saturate(1.8)`:'';
+ lines.style.opacity=fever&&!calm?.5:0;if(!calm)lines.style.rotate=(last*.02)+'deg';
+ const fov=fever&&!calm?64:50;if(Math.abs(C.fov-fov)>.1){C.fov+=(fov-C.fov)*dt*5;C.updateProjectionMatrix()}
+ const html=fly?`<div style="display:flex;justify-content:space-between;font-size:1.3rem"><span>SCORE ${score}</span><span>⏱ ${Math.ceil(time_)}</span></div><div>COMBO ${combo}　BEST ${best}</div><div style="height:8px;background:#0006;border-radius:9px;margin-top:4px"><div style="height:100%;width:${gauge}%;border-radius:9px;background:linear-gradient(90deg,#5fd4ff,#ff4fd8,#ffd23f)"></div></div>`:`<div>${msg||'「ゲーム開始」で離陸'}</div><div>BEST ${best}</div>`;
+ if(hud._h!==html)hud.innerHTML=hud._h=html}
 (function draw(t=0){requestAnimationFrame(draw);const dt=Math.min((t-last)/1000,.05);last=t;if(!seen)return;
- speed+=((fly?24:0)-speed)*dt;alt+=((fly?ty:-3)-alt)*dt*2;
+ speed+=((fly?24*(fever>0?1.8:1+Math.min(combo,20)*.02):0)-speed)*dt;alt+=((fly?ty:-3)-alt)*dt*2;
  const x=plane.position.x+((fly?tx:0)-plane.position.x)*dt*2.5;
  plane.rotation.z=clamp((plane.position.x-x)*3,.6);plane.rotation.x=clamp((alt-plane.position.y)*.18,.35);plane.position.set(x,alt,0);
  gear.scale.y+=((gearDown?1:.01)-gear.scale.y)*dt*4;gear.visible=gear.scale.y>.05;
  move.forEach(m=>{m.position.z+=speed*dt;if(m.position.z>20)m.position.z-=130});
- ring.visible=fly;
- if(fly){const before=ring.position.z;ring.position.z+=speed*dt;
-  if(before<0&&ring.position.z>=0){const hit=Math.hypot(ring.position.x-x,ring.position.y-alt)<2.6;if(hit)score++;info(hit?'ナイス通過！':'惜しい！')}
-  if(ring.position.z>12)ring.position.set(rnd(-6,6),rnd(-2.5,3.5),-80)}
+ if(fly&&yoke){tx=clamp(tx+yx*12*dt,7);ty=clamp(ty+yy*8*dt,4)}
+ play(dt,x);
  const narrow=Math.max(1,1.3/C.aspect),V=[[0,3,13],[14,1,1],[6,3.5,-12]][view];
  C.position.set(x*.5+V[0]*narrow,alt*.5+V[1]*narrow,V[2]*narrow);C.lookAt(x*.7,alt*.7,-1);R.render(S,C)})();
 // A380モデル(Ana_a380.glb)を画面が近づいたら読み込む。失敗時は簡易モデルのまま
