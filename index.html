@@ -398,7 +398,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		</section>
 <!-- ▼追加フライト -->
 <section id="hx-air" class="hx"><div class="hx-in"><div class="hs-head"><h3>フライト体験</h3><p>Hoshino Flight</p><div></div></div>
-<p>機体をドラッグ（または矢印キー）で操縦して、光の輪をくぐってください。</p>
+<p>機体をドラッグ（または矢印キー）で操縦して、光の輪をくぐってください。</p><p><small>当サイトは非公式です。ANAおよびエアバス社とは関係ありません。</small></p>
 <div id="hx-sky" tabindex="0" aria-label="3D飛行機の操縦画面" style="position:relative;height:min(65vh,520px);margin:1rem 0;border-radius:16px;overflow:hidden;touch-action:none;cursor:grab;color:#fff;background:linear-gradient(#1763c6,#bfe6ff)"><div id="hx-hud" style="position:absolute;top:10px;left:14px;font-weight:700;text-shadow:0 1px 4px #000;text-align:left"></div></div>
 <button type="button" class="hx-btn" data-air="fly">離陸する／着陸する</button><button type="button" class="hx-btn" data-air="gear">車輪の出し入れ</button><button type="button" class="hx-btn" data-air="view">視点切替</button><button type="button" class="hx-btn" data-air="sky">空の時間を変える</button>
 </div></section>
@@ -2837,6 +2837,7 @@ st.onclick=()=>{const next=ids.find(i=>!got.has(i));document.getElementById(next
 </script>
 <!-- ▼追加フライトの処理 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 (()=>{
 const el=document.getElementById('hx-sky'),hud=document.getElementById('hx-hud');let R;
@@ -2889,8 +2890,26 @@ new IntersectionObserver(e=>seen=e[0].isIntersecting).observe(el);
  if(fly){const before=ring.position.z;ring.position.z+=speed*dt;
   if(before<0&&ring.position.z>=0){const hit=Math.hypot(ring.position.x-x,ring.position.y-alt)<2.6;if(hit)score++;info(hit?'ナイス通過！':'惜しい！')}
   if(ring.position.z>12)ring.position.set(rnd(-6,6),rnd(-2.5,3.5),-80)}
- const narrow=Math.max(1,1.3/C.aspect),V=[[0,2.5,11],[12,1,1],[5,3,-10]][view];
+ const narrow=Math.max(1,1.3/C.aspect),V=[[0,3,13],[14,1,1],[6,3.5,-12]][view];
  C.position.set(x*.5+V[0]*narrow,alt*.5+V[1]*narrow,V[2]*narrow);C.lookAt(x*.7,alt*.7,-1);R.render(S,C)})();
+// A380モデル(Ana_a380.glb)を画面が近づいたら読み込む。失敗時は簡易モデルのまま
+const note=document.createElement('div');note.style.cssText='position:absolute;bottom:10px;width:100%;font-size:.8rem;text-shadow:0 1px 4px #000';el.append(note);
+function split(scene){ // 三角形の位置から車輪まわりを切り分ける
+ scene.updateMatrixWorld(true);const body=new THREE.Group(),legs=new THREE.Group(),v=new THREE.Vector3();
+ scene.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,pos=g.attributes.position,ix=g.index?g.index.array:[...Array(pos.count).keys()],part=[[],[]];
+  for(let i=0;i<ix.length;i+=3){let x=0,y=0,z=0;for(let k=0;k<3;k++){v.fromBufferAttribute(pos,ix[i+k]).applyMatrix4(m.matrixWorld);x+=v.x/3;y+=v.y/3;z+=v.z/3}
+   const isGear=y<1&&((x>1.2&&x<5.6&&z>-4&&z<-1)||(x>2.6&&x<4.1&&z>6.8&&z<8));part[isGear?1:0].push(ix[i],ix[i+1],ix[i+2])}
+  m.material.metalness=Math.min(m.material.metalness,.25);m.material.side=THREE.DoubleSide;
+  part.forEach((list,n)=>{if(!list.length)return;const q=new THREE.BufferGeometry();q.setAttribute('position',pos);q.setAttribute('normal',g.attributes.normal);q.setIndex(list);
+   const c=new THREE.Mesh(q,m.material);m.matrixWorld.decompose(c.position,c.quaternion,c.scale);(n?legs:body).add(c)})});
+ return [body,legs]}
+function load(){note.textContent='A380を読み込み中…';
+ new THREE.GLTFLoader().load('Ana_a380.glb',g=>{
+  const [body,legs]=split(g.scene),fit=o=>{const w=new THREE.Group();o.position.set(-3.37,-2.2,3);w.add(o);w.rotation.y=Math.PI;w.scale.setScalar(.4);return w};
+  [...plane.children].forEach(c=>{if(c!==gear)plane.remove(c)});gear.clear();plane.add(fit(body));gear.add(fit(legs));note.textContent=''},
+ e=>{if(e.total)note.textContent=`A380を読み込み中… ${Math.round(e.loaded/e.total*100)}%`},
+ ()=>{note.textContent='A380を読み込めなかったため、簡易モデルを表示しています'})}
+const near=new IntersectionObserver(e=>{if(e[0].isIntersecting){near.disconnect();load()}},{rootMargin:'600px'});near.observe(el);
 document.querySelector('#hx-board .hx-led').insertAdjacentHTML('beforeend','<a href="#hx-air"><b>国際線</b>フライト体験</a>');
 const jet=document.createElement('span');jet.textContent='✈️';jet.setAttribute('aria-hidden','true');jet.style.cssText='position:fixed;top:0;left:0;z-index:61;pointer-events:none;font-size:18px';document.body.append(jet);
 const prog=()=>{const h=document.documentElement,k=h.scrollTop/(h.scrollHeight-h.clientHeight||1);jet.style.transform=`translateX(${k*(h.clientWidth-22)}px) rotate(45deg)`};addEventListener('scroll',prog,{passive:true});prog();
