@@ -140,6 +140,17 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-offs
 #hx-stamp{position:fixed;left:12px;bottom:12px;z-index:39;background:var(--navy);color:#fff;border:2px solid var(--cyan);border-radius:99px;padding:.45rem .9rem;font-weight:700;font-size:.8rem}
 .hx-fx{position:fixed;z-index:120;width:8px;height:12px;pointer-events:none}
 </style>
+<style>
+.hx-cab{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1rem;margin:1.5rem 0}
+.hx-panel,.hx-signs{display:flex;justify-content:space-around;align-items:center;gap:.5rem;border-radius:16px;padding:1.5rem .5rem;min-height:250px}
+.hx-panel{background:linear-gradient(#343a40,#1b1f23);border:3px solid #555d66;color:#ffb648;font:600 .9rem 'Barlow',sans-serif;text-shadow:0 0 6px #ff9d00}
+.hx-sw>b{display:block;margin-bottom:1rem;border-top:2px solid;padding-top:.5rem}.hx-sw>div{display:flex;justify-content:center;gap:.5rem}
+.hx-sw span{display:flex;flex-direction:column;justify-content:space-between}.hx-sw span button{padding:.55rem .3rem;opacity:.45}.hx-sw span button[aria-pressed=true]{opacity:1;font-weight:800}
+.hx-lever{position:relative;width:54px;height:130px}.hx-lever::before{content:"";position:absolute;left:9px;top:47px;width:36px;height:36px;border-radius:50%;background:#0b0d0f;border:4px solid #a8956a}
+.hx-lever i{position:absolute;left:15px;top:45px;width:24px;height:40px;border-radius:12px;background:linear-gradient(90deg,#fff,#c9c6bc);box-shadow:0 8px 10px #000a;transition:translate .15s}
+[data-pos-now=OFF] .hx-lever i{translate:0 -36px}[data-pos-now=ON] .hx-lever i{translate:0 36px}
+.hx-signs{background:#000;border:10px solid #c9ced6}.hx-signs>div{width:45%;color:#ffc529;filter:grayscale(1) brightness(.22);transition:filter .25s}.hx-signs>div.lit{filter:drop-shadow(0 0 10px #ffb000)}
+</style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-sky-500 selection:text-white bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100 transition-colors duration-200">
 <div id="hs-intro" aria-hidden="true"><b>HOSHINO FACTORY</b></div>
@@ -385,6 +396,19 @@ document.addEventListener('DOMContentLoaded', () => {
 				</div>
 			</div>
 		</section>
+<!-- ▼追加フライト -->
+<section id="hx-air" class="hx"><div class="hx-in"><div class="hs-head"><h3>フライト体験</h3><p>Hoshino Flight</p><div></div></div>
+<p>機体をドラッグ（または矢印キー）で操縦して、光の輪をくぐってください。</p>
+<div id="hx-sky" tabindex="0" aria-label="3D飛行機の操縦画面" style="position:relative;height:min(65vh,520px);margin:1rem 0;border-radius:16px;overflow:hidden;touch-action:none;cursor:grab;color:#fff;background:linear-gradient(#1763c6,#bfe6ff)"><div id="hx-hud" style="position:absolute;top:10px;left:14px;font-weight:700;text-shadow:0 1px 4px #000;text-align:left"></div></div>
+<button type="button" class="hx-btn" data-air="fly">離陸する／着陸する</button><button type="button" class="hx-btn" data-air="gear">車輪の出し入れ</button><button type="button" class="hx-btn" data-air="view">視点切替</button><button type="button" class="hx-btn" data-air="sky">空の時間を変える</button>
+</div></section>
+<!-- ▼追加キャビンサイン -->
+<section id="hx-cabin" class="hx"><div class="hx-in"><div class="hs-head"><h3>キャビンサイン操作</h3><p>Cabin Signs</p><div></div></div>
+<p>コクピットのスイッチを操作すると、客室のサインが点灯します。</p>
+<div class="hx-cab"><div class="hx-panel"><div class="hx-sw" data-sw="smoke"><b>NO SMOKING</b><div><button type="button" class="hx-lever" aria-label="NO SMOKING を切り替える"><i></i></button><span><button type="button" data-pos="OFF" aria-label="NO SMOKING OFF">OFF</button><button type="button" data-pos="AUTO" aria-label="NO SMOKING AUTO">AUTO</button><button type="button" data-pos="ON" aria-label="NO SMOKING ON">ON</button></span></div></div><div class="hx-sw" data-sw="belt"><b>FASTEN BELTS</b><div><button type="button" class="hx-lever" aria-label="FASTEN BELTS を切り替える"><i></i></button><span><button type="button" data-pos="OFF" aria-label="FASTEN BELTS OFF">OFF</button><button type="button" data-pos="AUTO" aria-label="FASTEN BELTS AUTO">AUTO</button><button type="button" data-pos="ON" aria-label="FASTEN BELTS ON">ON</button></span></div></div></div>
+<div class="hx-signs"><div data-sign="smoke" role="img"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M18 32h52v9H18zm55 0h4v9h-4zm6 0h4v9h-4zM68 28c14-8-10-8 4-18M76 28c14-8-6-9 4-17" stroke="currentColor" stroke-width="2" fill="currentColor"/><g fill="none" stroke="#ff4a36" stroke-width="5"><circle cx="50" cy="31" r="27"/><path d="m31 12 38 38"/></g></svg></div><div data-sign="belt" role="img"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M2 24h20l6-8h24v28H28l-6-8H2zM34 24v12h10V24zM98 24H82l-6-8h-6v11h-8v6h8v11h6l6-8h16z" fill="currentColor" fill-rule="evenodd"/><path d="M66 6 52 14l14 8v-5h12v-6H66z" fill="#ff4a36"/></svg></div></div></div>
+<p id="hx-cabmsg" aria-live="polite"></p><p><small>ベルトサイン点灯中はダークモードになります。AUTOはフライト体験の車輪が出ているときに点灯します。</small></p>
+</div></section>
 
 		<!-- 新着情報セクション -->
 <section id="news" class="py-20 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 transition-colors">
@@ -2809,6 +2833,92 @@ const show=()=>st.textContent=got.size<ids.length?`スタンプ ${got.size}/${id
 const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){got.add(e.target.id);so.unobserve(e.target);show();if(got.size===ids.length)burst(80,innerHeight-60,90)}}),{rootMargin:'0px 0px -40% 0px'});
 ids.forEach(i=>so.observe(document.getElementById(i)));
 st.onclick=()=>{const next=ids.find(i=>!got.has(i));document.getElementById(next||ids[0]).scrollIntoView()};
+})();
+</script>
+<!-- ▼追加フライトの処理 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const el=document.getElementById('hx-sky'),hud=document.getElementById('hx-hud');let R;
+try{R=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){el.textContent='この環境では3D表示を利用できません。';return}
+R.setPixelRatio(Math.min(devicePixelRatio,2));el.prepend(R.domElement);
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(50,1,.1,400),sun=new THREE.DirectionalLight(0xffffff,.8),amb=new THREE.HemisphereLight(0xffffff,0x446688,.75);sun.position.set(5,8,4);S.add(sun,amb);
+const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.4,metalness:.25});
+const white=M(0xf4f6f8),blue=M(0x0a5bd3),dark=M(0x222933),plane=new THREE.Group(),gear=new THREE.Group();S.add(plane);plane.add(gear);
+function add(geo,m,x,y,z,g=plane){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o}
+const tube=(r1,r2,len)=>new THREE.CylinderGeometry(r1,r2,len,24).rotateX(-Math.PI/2),ball=new THREE.SphereGeometry(.5,24,16);
+add(tube(.5,.5,4.4),white,0,0,0);add(ball,white,0,0,-2.2).scale.set(1,1,1.8);add(tube(.5,.08,1.8),white,0,0,3.1);
+add(ball,dark,0,.22,-2.55).scale.set(.7,.35,.7);
+for(const s of [-1,1]){add(new THREE.BoxGeometry(.02,.12,3.6),blue,s*.5,0,0);for(let z=-1.6;z<1.8;z+=.3)add(new THREE.BoxGeometry(.02,.1,.11),dark,s*.49,.18,z)}
+function wing(pts,m,depth){const sh=new THREE.Shape();pts.forEach((p,i)=>sh[i?'lineTo':'moveTo'](p[0],p[1]));return new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:false})}
+for(const s of [-1,1]){
+ add(wing([[0,-.7],[s*4.2,1],[s*4.2,1.5],[0,.8]],0,.09).rotateX(Math.PI/2),white,s*.3,-.1,0);
+ add(wing([[0,-.3],[s*1.7,.5],[s*1.7,.85],[0,.4]],0,.06).rotateX(Math.PI/2),white,s*.15,.1,3.1);
+ add(new THREE.BoxGeometry(.08,.55,.4),blue,s*4.5,.1,1.25);
+ add(tube(.3,.25,1.1),blue,s*1.5,-.52,-.1);add(tube(.22,.22,.04),dark,s*1.5,-.52,-.66);
+ add(new THREE.BoxGeometry(.08,.5,.08),dark,s*.7,-.6,.5,gear);add(new THREE.CylinderGeometry(.2,.2,.16,16).rotateZ(Math.PI/2),dark,s*.7,-.9,.5,gear)}
+add(new THREE.BoxGeometry(.08,.5,.08),dark,0,-.6,-1.8,gear);add(new THREE.CylinderGeometry(.18,.18,.16,16).rotateZ(Math.PI/2),dark,0,-.9,-1.8,gear);
+add(wing([[2.4,0],[3.5,1.6],[3.95,1.6],[3.7,0]],0,.1).rotateY(-Math.PI/2),blue,.05,.3,0);
+const rnd=(a,b)=>a+Math.random()*(b-a),move=[];
+const cm=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.75});
+for(let i=0;i<28;i++){const g=new THREE.Group();for(let j=0;j<4;j++)add(ball,cm,j*1.3,rnd(-.3,.3),rnd(-.5,.5),g).scale.setScalar(rnd(1.4,3));g.position.set(rnd(-35,35),rnd(-16,-6),rnd(-110,15));S.add(g);move.push(g)}
+const ring=add(new THREE.TorusGeometry(2.6,.14,12,48),new THREE.MeshBasicMaterial({color:0xffd23f}),0,0,-80,S);
+let fly=false,speed=0,score=0,view=0,time=0,tx=0,ty=0,drag=null,seen=false,last=0,gearDown=true,alt=-3;
+const clamp=(v,m)=>Math.max(-m,Math.min(m,v));
+const info=m=>hud.textContent=`通過 ${score}　${m||(fly?'飛行中':'地上待機')}`;info();
+el.onpointerdown=e=>{drag=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)};
+el.onpointermove=e=>{if(!drag)return;tx=clamp(tx+(e.clientX-drag[0])*.025,7);ty=clamp(ty-(e.clientY-drag[1])*.025,4);drag=[e.clientX,e.clientY]};
+el.onpointerup=el.onpointercancel=()=>drag=null;
+el.onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!d)return;e.preventDefault();tx=clamp(tx+d[0],7);ty=clamp(ty+d[1],4)};
+document.querySelectorAll('[data-air]').forEach(b=>b.onclick=()=>{const k=b.dataset.air;
+ if(k==='fly'){fly=!fly;gearDown=!fly;if(fly){tx=0;ty=0}info(fly?'離陸！':'着陸します')}
+ if(k==='gear'){gearDown=!gearDown;info(gearDown?'車輪を出しました':'車輪を格納しました')}
+ if(k==='view')view=(view+1)%3;
+ if(k==='fly'||k==='gear')dispatchEvent(new CustomEvent('hx-gear',{detail:gearDown}));
+ if(k==='sky'){time=(time+1)%3;el.style.background=['linear-gradient(#1763c6,#bfe6ff)','linear-gradient(#2b2a6b,#ff9a5a)','linear-gradient(#01030a,#16264d)'][time];sun.color.set([0xffffff,0xffa766,0x6f8cff][time]);amb.intensity=[.75,.55,.3][time]}});
+function size(){const w=el.clientWidth,h=el.clientHeight;R.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+new IntersectionObserver(e=>seen=e[0].isIntersecting).observe(el);
+(function draw(t=0){requestAnimationFrame(draw);const dt=Math.min((t-last)/1000,.05);last=t;if(!seen)return;
+ speed+=((fly?24:0)-speed)*dt;alt+=((fly?ty:-3)-alt)*dt*2;
+ const x=plane.position.x+((fly?tx:0)-plane.position.x)*dt*2.5;
+ plane.rotation.z=clamp((plane.position.x-x)*3,.6);plane.rotation.x=clamp((alt-plane.position.y)*.18,.35);plane.position.set(x,alt,0);
+ gear.scale.y+=((gearDown?1:.01)-gear.scale.y)*dt*4;gear.visible=gear.scale.y>.05;
+ move.forEach(m=>{m.position.z+=speed*dt;if(m.position.z>20)m.position.z-=130});
+ ring.visible=fly;
+ if(fly){const before=ring.position.z;ring.position.z+=speed*dt;
+  if(before<0&&ring.position.z>=0){const hit=Math.hypot(ring.position.x-x,ring.position.y-alt)<2.6;if(hit)score++;info(hit?'ナイス通過！':'惜しい！')}
+  if(ring.position.z>12)ring.position.set(rnd(-6,6),rnd(-2.5,3.5),-80)}
+ const narrow=Math.max(1,1.3/C.aspect),V=[[0,2.5,11],[12,1,1],[5,3,-10]][view];
+ C.position.set(x*.5+V[0]*narrow,alt*.5+V[1]*narrow,V[2]*narrow);C.lookAt(x*.7,alt*.7,-1);R.render(S,C)})();
+document.querySelector('#hx-board .hx-led').insertAdjacentHTML('beforeend','<a href="#hx-air"><b>国際線</b>フライト体験</a>');
+const jet=document.createElement('span');jet.textContent='✈️';jet.setAttribute('aria-hidden','true');jet.style.cssText='position:fixed;top:0;left:0;z-index:61;pointer-events:none;font-size:18px';document.body.append(jet);
+const prog=()=>{const h=document.documentElement,k=h.scrollTop/(h.scrollHeight-h.clientHeight||1);jet.style.transform=`translateX(${k*(h.clientWidth-22)}px) rotate(45deg)`};addEventListener('scroll',prog,{passive:true});prog();
+})();
+</script>
+<!-- ▼追加キャビンサインの処理 -->
+<script>
+(()=>{
+// ポーン音:このHTMLと同じフォルダに pon.mp3 を置いてください
+const pon=new Audio('pon.mp3'),msg=document.getElementById('hx-cabmsg'),root=document.documentElement;
+let ac,gear=true,before=null;const pos={smoke:'OFF',belt:'OFF'},lit={smoke:false,belt:false},name={smoke:'禁煙サイン',belt:'シートベルトサイン'};
+function beep(){try{ac??=new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=660;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+1.4);o.connect(g).connect(ac.destination);o.start();o.stop(t+1.5)}catch(e){}}
+function chime(){pon.currentTime=0;pon.play().catch(beep)}
+function theme(on){
+ if(on){before=root.classList.contains('dark');root.classList.add('dark')}else if(before!==null){root.classList.toggle('dark',before);before=null}
+ if(window.updateDarkModeIcon)updateDarkModeIcon(root.classList.contains('dark'))}
+function update(){let changed=false;
+ for(const k in pos){const on=pos[k]==='ON'||(pos[k]==='AUTO'&&gear),w=document.querySelector(`[data-sw="${k}"]`),s=document.querySelector(`[data-sign="${k}"]`);
+  w.dataset.posNow=pos[k];w.querySelectorAll('[data-pos]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pos===pos[k]));
+  s.classList.toggle('lit',on);s.setAttribute('aria-label',name[k]+(on?' 点灯':' 消灯'));
+  if(on!==lit[k]){lit[k]=on;changed=true;msg.textContent=name[k]+(on?'が点灯しました':'が消灯しました');if(k==='belt')theme(on)}}
+ if(changed)chime()}
+document.querySelectorAll('[data-sw]').forEach(w=>{const k=w.dataset.sw,order=['OFF','AUTO','ON'];let dir=1;
+ w.querySelectorAll('[data-pos]').forEach(b=>b.onclick=()=>{pos[k]=b.dataset.pos;update()});
+ w.querySelector('.hx-lever').onclick=()=>{let i=order.indexOf(pos[k]);if(i===2)dir=-1;if(i===0)dir=1;pos[k]=order[i+dir];update()}});
+addEventListener('hx-gear',e=>{gear=e.detail;update()});
+update();
+document.querySelector('#hx-board .hx-led').insertAdjacentHTML('beforeend','<a href="#hx-cabin"><b>客室</b>キャビンサイン操作</a>');
 })();
 </script>
 </body>
